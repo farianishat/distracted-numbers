@@ -1,0 +1,15 @@
+# Virtual environments & caches
+.venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Raw downloaded data (downloaded via src/data.py)
+data/raw/
+
+# OS / editor junk
+.DS_Store
+*.swp
+*.swo

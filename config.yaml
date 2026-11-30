@@ -1,0 +1,42 @@
+seed: 42
+
+model:
+  name: "Qwen/Qwen2.5-0.5B-Instruct"
+  device: "cpu"
+  dtype: "float32"
+  num_threads: 6
+  batch_size: 6
+  max_new_tokens: 256
+  do_sample: false
+
+data:
+  gsm_ic_url: "https://raw.githubusercontent.com/google-research-datasets/GSM-IC/main/GSM-IC_2step.json"
+  n_base_questions: 60
+  number_labels:
+    - "in_range"
+    - "out_range"
+  sentence_labels:
+    - "in_topic"
+    - "out_topic"
+
+prompt:
+  system_message: "You are a careful math problem solver."
+  instruction: "Solve the following math problem step by step, then write the final numeric answer after '####'."
+  mitigation_instruction: "Ignore any information that is not needed to answer."
+
+evaluation:
+  n_bootstrap: 1000
+  ci_level: 0.95
+
+paths:
+  raw_data: "data/raw/GSM-IC_2step.json"
+  sample_csv: "data/sample.csv"
+  cache_jsonl: "results/cache.jsonl"
+  raw_baseline_jsonl: "results/raw_baseline.jsonl"
+  raw_distracted_jsonl: "results/raw_distracted.jsonl"
+  raw_mitigated_jsonl: "results/raw_mitigated.jsonl"
+  parser_test_jsonl: "results/parser_test_20.jsonl"
+  metrics_json: "results/metrics.json"
+  by_type_csv: "results/by_type.csv"
+  errors_csv: "results/errors.csv"
+  figures_dir: "figures"
