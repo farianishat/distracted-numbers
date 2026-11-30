@@ -144,7 +144,11 @@ def random_flip_labels(
     return flipped
 
 
-def _mean_and_t_ci(values: list[float], ci_level: float = 0.95) -> tuple[float, float, float]:
+def _mean_and_t_ci(
+    values: list[float],
+    ci_level: float = 0.95,
+    bounds: tuple[float, float] | None = None,
+) -> tuple[float, float, float]:
     arr = np.asarray(values, dtype=float)
     mean = float(arr.mean())
     n = len(arr)
@@ -155,7 +159,12 @@ def _mean_and_t_ci(values: list[float], ci_level: float = 0.95) -> tuple[float, 
         return mean, mean, mean
     se = sd / math.sqrt(n)
     t_crit = float(stats.t.ppf(1.0 - (1.0 - ci_level) / 2.0, df=n - 1))
-    return mean, mean - t_crit * se, mean + t_crit * se
+    lo = mean - t_crit * se
+    hi = mean + t_crit * se
+    if bounds is not None:
+        lo = max(bounds[0], lo)
+        hi = min(bounds[1], hi)
+    return mean, lo, hi
 
 
 def run_conformal_experiment(
@@ -236,15 +245,18 @@ def run_conformal_experiment(
                 "n_flipped": n_flips,
                 "n_seeds": len(seed_recs),
             }
-            for metric_key in (
-                "threshold",
-                "threshold_shift",
-                "flag_rate",
-                "wrong_caught",
-                "correct_wrongly_flagged",
-            ):
+            metric_bounds = {
+                "threshold": (0.0, 1.0),
+                "threshold_shift": None,
+                "flag_rate": (0.0, 1.0),
+                "wrong_caught": (0.0, 1.0),
+                "correct_wrongly_flagged": (0.0, 1.0),
+            }
+            for metric_key, bounds in metric_bounds.items():
                 m, lo, hi = _mean_and_t_ci(
-                    [r[metric_key] for r in seed_recs], ci_level=ci_level
+                    [r[metric_key] for r in seed_recs],
+                    ci_level=ci_level,
+                    bounds=bounds,
                 )
                 row[f"{metric_key}_mean"] = m
                 row[f"{metric_key}_ci_low"] = lo

@@ -83,6 +83,9 @@ class TestConformal(unittest.TestCase):
         c_df = pd.read_csv(c_path)
         self.assertEqual(len(c_df), 14)
         self.assertTrue((c_df["n_seeds"] == 20).all())
+        for rate_col in ("threshold", "flag_rate", "wrong_caught", "correct_wrongly_flagged"):
+            self.assertTrue((c_df[f"{rate_col}_ci_low"] >= 0.0).all())
+            self.assertTrue((c_df[f"{rate_col}_ci_high"] <= 1.0).all())
         for alpha in (0.1, 0.2):
             clean = c_df[(c_df["alpha"] == alpha) & (c_df["attack_type"] == "clean")].iloc[0]
             self.assertAlmostEqual(clean["threshold_shift_mean"], 0.0)
