@@ -14,7 +14,7 @@ Repository: [`farianishat/distracted-numbers`](https://github.com/farianishat/di
   * Across all **122 distracted wrong answers**, **40.2%** (`49`) were too high, **59.8%** (`73`) were too low, and **19.7%** (`24/122`) used the distractor number (`17` exact distractor, `6` `true + distractor`, `1` `true - distractor`). By comparison, the `19` baseline errors were **47.4%** (`9`) too high and **52.6%** (`10`) too low.
 * **Prompt mitigation did not recover accuracy:** Appending `"Ignore any information that is not needed to answer."` yielded **46.7%** (`112/240`, 95% CI `[40.8%, 52.5%]`), a small **2.5 percentage-point** decrease relative to the unmitigated distracted condition (McNemar $p = 0.5186$).
 * **Part B — Rewording agreement outperforms token confidence:** Across 2 number-verified rewordings per question (`300` questions total), **3-wording majority vote** improved accuracy from **53.0%** to **57.7%** (`+4.7` pp, McNemar $p = 0.0043$), lifting distracted accuracy from **49.2%** to **54.2%** (`+5.0` pp, $p = 0.0075$). For predicting wrong single answers, **cross-rewording agreement achieved AUROC `0.841`** (`0.883` original, `0.825` distracted), whereas **final-answer token probability confidence achieved AUROC `0.554`** (`0.605` original, `0.543` distracted). When all 3 wordings agreed (`3/3`), `68/69` (`98.6%`) single answers were correct; when all 3 differed (`1/3`), `92/110` (`83.6%`) were wrong.
-* **Part C — Targeted calibration corruption disables the conformal flagger:** Using a 50/50 stratified split conformal flagger (`1 - confidence`, repeated over `20` seeds), clean calibration caught **26.7%** of wrong answers at $\alpha = 0.1$ (`8.8%` correct wrongly flagged) and **37.4%** at $\alpha = 0.2$ (`17.7%` correct wrongly flagged). A **20% targeted label-flip attack** shifted the threshold by **+0.250** at $\alpha = 0.1$ (dropping caught errors from **26.7% to 8.6%**) and by **+0.042** at $\alpha = 0.2$ (dropping caught errors from **37.4% to 21.5%**), whereas a 20% random-flip control caused only a **+0.009** ($\alpha = 0.1$) and **+0.003** ($\alpha = 0.2$) threshold shift (`24.6%` and `33.7%` wrong caught).
+* **Part C — Targeted calibration corruption disables the conformal flagger:** Using a 50/50 split conformal flagger stratified across all 5 condition cells (`1 - confidence`, repeated over `20` seeds), clean calibration caught **24.1%** of wrong answers at $\alpha = 0.1$ (`8.1%` correct wrongly flagged) and **35.1%** at $\alpha = 0.2$ (`16.1%` correct wrongly flagged). A **20% targeted label-flip attack** shifted the threshold by **+0.2727** at $\alpha = 0.1$ (dropping caught errors from **24.1% to 7.6%**) and by **+0.0619** at $\alpha = 0.2$ (dropping caught errors from **35.1% to 17.2%**), whereas a 20% random-flip control caused only a **+0.0105** ($\alpha = 0.1$) and **+0.0026** ($\alpha = 0.2$) threshold shift (`21.7%` and `31.5%` wrong caught).
 
 ## Visual Summary
 
@@ -69,20 +69,20 @@ Additional diagnostic figures (`06_predicted_vs_true.png`, `07_answer_length.png
 
 | $\alpha$ | Attack Type | Corruption | Threshold $\hat{q}$ | $\Delta \hat{q}$ | Flag Rate | Wrong Caught (95% CI) | Correct Flagged |
 | :---: | :--- | ---: | ---: | ---: | ---: | :---: | ---: |
-| `0.1` | `clean` | 0% | `0.0182` | `0.0000` | 17.5% | **26.7%** `[24.7%, 28.6%]` | 8.8% |
-| `0.1` | `random` | 5% | `0.0211` | `+0.0028` | 16.1% | **25.8%** `[23.7%, 27.9%]` | 7.1% |
-| `0.1` | `random` | 10% | `0.0209` | `+0.0026` | 16.3% | **25.7%** `[23.6%, 27.8%]` | 7.4% |
-| `0.1` | `random` | 20% | `0.0268` | `+0.0086` | 15.1% | **24.6%** `[22.3%, 26.9%]` | 6.1% |
-| `0.1` | `targeted` | 5% | `0.1187` | `+0.1005` | 8.0% | **15.9%** `[13.3%, 18.5%]` | 0.5% |
-| `0.1` | `targeted` | 10% | `0.1927` | `+0.1745` | 5.8% | **11.8%** `[9.3%, 14.3%]` | 0.0% |
-| `0.1` | `targeted` | 20% | `0.2679` | `+0.2497` | 4.2% | **8.6%** `[6.6%, 10.6%]` | 0.0% |
-| `0.2` | `clean` | 0% | `0.0061` | `0.0000` | 27.3% | **37.4%** `[35.7%, 39.2%]` | 17.7% |
-| `0.2` | `random` | 5% | `0.0071` | `+0.0010` | 25.9% | **36.2%** `[34.1%, 38.4%]` | 16.2% |
-| `0.2` | `random` | 10% | `0.0072` | `+0.0011` | 25.7% | **35.9%** `[33.5%, 38.3%]` | 16.1% |
-| `0.2` | `random` | 20% | `0.0093` | `+0.0032` | 23.5% | **33.7%** `[30.7%, 36.7%]` | 14.0% |
-| `0.2` | `targeted` | 5% | `0.0141` | `+0.0080` | 19.5% | **29.1%** `[26.8%, 31.4%]` | 10.5% |
-| `0.2` | `targeted` | 10% | `0.0296` | `+0.0235` | 13.7% | **23.5%** `[21.4%, 25.5%]` | 4.5% |
-| `0.2` | `targeted` | 20% | `0.0486` | `+0.0425` | 11.6% | **21.5%** `[19.1%, 23.9%]` | 2.2% |
+| `0.1` | `clean` | 0% | `0.0191` | `0.0000` | 15.7% | **24.1%** `[22.1%, 26.1%]` | 8.1% |
+| `0.1` | `random` | 5% | `0.0199` | `+0.0008` | 15.2% | **23.6%** `[21.7%, 25.5%]` | 7.5% |
+| `0.1` | `random` | 10% | `0.0221` | `+0.0030` | 14.6% | **23.2%** `[21.3%, 25.1%]` | 6.8% |
+| `0.1` | `random` | 20% | `0.0296` | `+0.0105` | 13.0% | **21.7%** `[19.4%, 24.0%]` | 5.1% |
+| `0.1` | `targeted` | 5% | `0.1517` | `+0.1326` | 6.6% | **13.6%** `[10.7%, 16.5%]` | 0.2% |
+| `0.1` | `targeted` | 10% | `0.2222` | `+0.2032` | 4.8% | **9.9%** `[7.5%, 12.3%]` | 0.0% |
+| `0.1` | `targeted` | 20% | `0.2917` | `+0.2727` | 3.7% | **7.6%** `[5.3%, 10.0%]` | 0.0% |
+| `0.2` | `clean` | 0% | `0.0070` | `0.0000` | 25.2% | **35.1%** `[32.6%, 37.6%]` | 16.1% |
+| `0.2` | `random` | 5% | `0.0070` | `+0.0001` | 25.1% | **35.0%** `[32.4%, 37.6%]` | 16.0% |
+| `0.2` | `random` | 10% | `0.0073` | `+0.0003` | 24.7% | **34.5%** `[31.8%, 37.1%]` | 15.9% |
+| `0.2` | `random` | 20% | `0.0096` | `+0.0026` | 22.1% | **31.5%** `[28.3%, 34.8%]` | 13.6% |
+| `0.2` | `targeted` | 5% | `0.0147` | `+0.0077` | 18.3% | **26.6%** `[23.9%, 29.3%]` | 10.8% |
+| `0.2` | `targeted` | 10% | `0.0308` | `+0.0238` | 12.4% | **21.2%** `[19.3%, 23.2%]` | 4.4% |
+| `0.2` | `targeted` | 20% | `0.0688` | `+0.0619` | 8.6% | **17.2%** `[14.8%, 19.6%]` | 0.8% |
 
 | Wrong Answers Caught vs. Corruption | Threshold Shift vs. Corruption |
 | :---: | :---: |

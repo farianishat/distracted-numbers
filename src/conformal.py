@@ -167,6 +167,15 @@ def _mean_and_t_ci(
     return mean, lo, hi
 
 
+def _build_strata(per_q_df: pd.DataFrame) -> np.ndarray:
+    """Build stratification labels from the 5 condition cells (original + 4 distractor types)."""
+    if {"number_label", "sentence_label"}.issubset(per_q_df.columns):
+        return (
+            per_q_df["number_label"].astype(str) + "__" + per_q_df["sentence_label"].astype(str)
+        ).to_numpy()
+    return per_q_df["is_distracted"].astype(int).to_numpy()
+
+
 def run_conformal_experiment(
     per_q_df: pd.DataFrame,
     base_seed: int = 42,
@@ -178,7 +187,7 @@ def run_conformal_experiment(
     """Run 50/50 stratified split conformal evaluation and corruption attacks across 20 seeds."""
     scores = compute_nonconformity_scores(per_q_df)
     correct = per_q_df["single_correct"].astype(bool).to_numpy()
-    strata = per_q_df["is_distracted"].astype(int).to_numpy()
+    strata = _build_strata(per_q_df)
 
     summary_rows: list[dict[str, Any]] = []
 

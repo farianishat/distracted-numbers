@@ -11,6 +11,7 @@ import pandas as pd
 from PIL import Image
 
 from src.conformal import (
+    _build_strata,
     compute_nonconformity_scores,
     conformal_threshold,
     evaluate_test_set,
@@ -74,6 +75,22 @@ class TestConformal(unittest.TestCase):
             for fp in figs:
                 with Image.open(fp) as im:
                     self.assertAlmostEqual(im.info["dpi"][0], 300.0, delta=1.0)
+
+    def test_five_condition_stratification(self) -> None:
+        per_q_path = PROJECT_ROOT / "results" / "b_per_question.csv"
+        if not per_q_path.exists():
+            self.skipTest("results/b_per_question.csv not generated yet")
+        from sklearn.model_selection import StratifiedShuffleSplit
+
+        df = pd.read_csv(per_q_path, keep_default_na=False)
+        strata = _build_strata(df)
+        self.assertEqual(len(np.unique(strata)), 5)
+        splitter = StratifiedShuffleSplit(n_splits=1, test_size=0.5, random_state=42)
+        cal_idx, test_idx = next(splitter.split(df, strata))
+        _, cal_counts = np.unique(strata[cal_idx], return_counts=True)
+        _, test_counts = np.unique(strata[test_idx], return_counts=True)
+        self.assertTrue(np.array_equal(cal_counts, np.array([30, 30, 30, 30, 30])))
+        self.assertTrue(np.array_equal(test_counts, np.array([30, 30, 30, 30, 30])))
 
     def test_real_c_metrics_and_figures_if_present(self) -> None:
         c_path = PROJECT_ROOT / "results" / "c_metrics.csv"
