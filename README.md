@@ -1,6 +1,6 @@
 # Distracted Numbers
 
-Controlled CPU evaluation of how adding a single irrelevant sentence to grade-school math word problems (`GSM-IC`) affects `Qwen/Qwen2.5-0.5B-Instruct`: measuring overall accuracy loss, `2 × 2` distractor sensitivity, error direction (`too_high` vs. `too_low`), distractor-number borrowing, and prompt-based mitigation.
+Controlled CPU evaluation of how adding a single irrelevant sentence to grade-school math word problems (`GSM-IC`) affects `Qwen/Qwen2.5-0.5B-Instruct` — with Part A replicated on an architecturally distinct second small model (`ibm-granite/granite-4.0-350m`) — measuring overall accuracy loss, `2 × 2` distractor sensitivity, error direction (`too_high` vs. `too_low`), distractor-number borrowing, prompt-based mitigation, self-consistency calibration (Part B), and split conformal flagger robustness under label-flip attacks (Part C).
 
 Repository: [`farianishat/distracted-numbers`](https://github.com/farianishat/distracted-numbers)
 
@@ -13,6 +13,9 @@ Repository: [`farianishat/distracted-numbers`](https://github.com/farianishat/di
   * Across the **67 new errors** (`right_to_wrong`), **40.3%** (`27`) were too high, **59.7%** (`40`) were too low, and **17.9%** (`12/67`) matched a value built from the distractor number (**11.9%** / `8` matched the distractor number directly; **6.0%** / `4` equaled `true + distractor`).
   * Across all **122 distracted wrong answers**, **40.2%** (`49`) were too high, **59.8%** (`73`) were too low, and **19.7%** (`24/122`) used the distractor number (`17` exact distractor, `6` `true + distractor`, `1` `true - distractor`). By comparison, the `19` baseline errors were **47.4%** (`9`) too high and **52.6%** (`10`) too low.
 * **Prompt mitigation did not recover accuracy:** Appending `"Ignore any information that is not needed to answer."` yielded **46.7%** (`112/240`, 95% CI `[40.8%, 52.5%]`), a small **2.5 percentage-point** decrease relative to the unmitigated distracted condition (McNemar $p = 0.5186$).
+* **Cross-model replication (`ibm-granite/granite-4.0-350m`):** Testing a hybrid Mamba-2 / Transformer model reveals which effects generalize across architectures and which are model-specific:
+  * *Replicates cleanly:* Starting from nearly identical baseline accuracy (**70.0%**, `42/60`, 95% CI `[58.3%, 80.0%]`), distractors dropped Granite's accuracy to **47.5%** (`114/240`, 95% CI `[41.2%, 53.8%]`; cluster CI `[38.3%, 56.2%]`), a **-22.5 percentage-point** collapse (paired McNemar $p = 7.35 \times 10^{-9}$; `69` right-to-wrong vs. `15` wrong-to-right). Topical plausibility again drove the drop (`in_topic` **42.5%** vs. `out_topic` **52.5%**, a `10.0`-point gap), while `in_range` (**50.0%**) did not hurt relative to `out_range` (**45.0%**). Prompt mitigation lifted Granite partially to **53.8%** (`129/240`, `+6.2` pp vs. distracted, $p = 0.0591$), still **16.2 points** below baseline ($p = 4.77 \times 10^{-6}$).
+  * *Error direction diverges across models:* Unlike `Qwen2.5-0.5B` (`59.8%` too low, `19.7%` distractor borrowing), Granite's `126` distracted errors flipped to slightly **too high** (**54.8%** / `69` too high vs. **45.2%** / `57` too low; `69` new errors: **55.1%** too high vs. **44.9%** too low, driven by `in_topic` cells at `63.8%` too high) and borrowed the distractor number less than half as often (**7.1%** / `9` overall, **11.6%** / `8` on new errors). Across all `240` distracted prompts, the two models agreed on **65.8%** (`158/240`) of item outcomes (`75` both right, `83` both wrong).
 * **Part B — Rewording agreement outperforms token confidence:** Across 2 number-verified rewordings per question (`300` questions total), **3-wording majority vote** improved accuracy from **53.0%** to **57.7%** (`+4.7` pp, McNemar $p = 0.0043$), lifting distracted accuracy from **49.2%** to **54.2%** (`+5.0` pp, $p = 0.0075$). For predicting wrong single answers, **cross-rewording agreement achieved AUROC `0.841`** (`0.883` original, `0.825` distracted), whereas **final-answer token probability confidence achieved AUROC `0.554`** (`0.605` original, `0.543` distracted). When all 3 wordings agreed (`3/3`), `68/69` (`98.6%`) single answers were correct; when all 3 differed (`1/3`), `92/110` (`83.6%`) were wrong.
 * **Part C — Targeted calibration corruption disables the conformal flagger:** Using a 50/50 split conformal flagger stratified across all 5 condition cells (`1 - confidence`, repeated over `20` seeds), clean calibration caught **24.1%** of wrong answers at $\alpha = 0.1$ (`8.1%` correct wrongly flagged) and **35.1%** at $\alpha = 0.2$ (`16.1%` correct wrongly flagged). A **20% targeted label-flip attack** shifted the threshold by **+0.2727** at $\alpha = 0.1$ (dropping caught errors from **24.1% to 7.6%**) and by **+0.0619** at $\alpha = 0.2$ (dropping caught errors from **35.1% to 17.2%**), whereas a 20% random-flip control caused only a **+0.0105** ($\alpha = 0.1$) and **+0.0026** ($\alpha = 0.2$) threshold shift (`21.7%` and `31.5%` wrong caught).
 
@@ -88,6 +91,17 @@ Additional diagnostic figures (`06_predicted_vs_true.png`, `07_answer_length.png
 | :---: | :---: |
 | ![Wrong Caught vs Corruption](figures/12_c_wrong_caught_vs_corruption.png) | ![Threshold Shift vs Corruption](figures/13_c_threshold_shift_vs_corruption.png) |
 
+### Cross-Model Replication (`Qwen2.5-0.5B` vs. `Granite-4.0-350M`, `results/model_comparison.json`)
+
+| Model | Baseline (`n=60`) | Distracted (`n=240`) | Drop / McNemar $p$ | Mitigated (`n=240`) | `in_topic` / `out_topic` | Distracted Wrong: Too Low / Too High / Distractor | New Errors: Too Low / Too High / Distractor |
+| :--- | ---: | ---: | ---: | ---: | :---: | :---: | :---: |
+| `Qwen/Qwen2.5-0.5B-Instruct` | **68.3%** (`41/60`) | **49.2%** (`118/240`) | `-19.2 pp` (`1.61e-06`) | **46.7%** (`p=0.5186`) | `38.3%` / `60.0%` | `59.8%` / `40.2%` / `19.7%` | `59.7%` / `40.3%` / `17.9%` |
+| `ibm-granite/granite-4.0-350m` | **70.0%** (`42/60`) | **47.5%** (`114/240`) | `-22.5 pp` (`7.35e-09`) | **53.8%** (`p=0.0591`) | `42.5%` / `52.5%` | `45.2%` / `54.8%` / `7.1%` | `44.9%` / `55.1%` / `11.6%` |
+
+| Accuracy & Error Direction Across Models | `2 × 2` Cell & New-Error Comparison |
+| :---: | :---: |
+| ![Cross-Model Accuracy and Direction](figures/14_model_comparison_accuracy_and_direction.png) | ![Cross-Model 2x2 Type Breakdown](figures/15_model_comparison_by_type.png) |
+
 ## Project Structure
 
 ```text
@@ -110,10 +124,20 @@ distracted-numbers/
 │   ├── 10_b_accuracy_single_vs_majority.png
 │   ├── 11_b_agreement_histogram.png
 │   ├── 12_c_wrong_caught_vs_corruption.png
-│   └── 13_c_threshold_shift_vs_corruption.png
+│   ├── 13_c_threshold_shift_vs_corruption.png
+│   ├── 14_model_comparison_accuracy_and_direction.png
+│   └── 15_model_comparison_by_type.png
 ├── notebooks/
 │   └── analysis.ipynb
 ├── results/
+│   ├── granite_4_350m/
+│   │   ├── by_type.csv
+│   │   ├── cache.jsonl
+│   │   ├── errors.csv
+│   │   ├── metrics.json
+│   │   ├── raw_baseline.jsonl
+│   │   ├── raw_distracted.jsonl
+│   │   └── raw_mitigated.jsonl
 │   ├── b_confidence_cache.jsonl
 │   ├── b_metrics.json
 │   ├── b_per_question.csv
@@ -122,6 +146,8 @@ distracted-numbers/
 │   ├── cache.jsonl
 │   ├── errors.csv
 │   ├── metrics.json
+│   ├── model_comparison.csv
+│   ├── model_comparison.json
 │   ├── raw_baseline.jsonl
 │   ├── raw_distracted.jsonl
 │   ├── raw_mitigated.jsonl
@@ -130,6 +156,7 @@ distracted-numbers/
 ├── src/
 │   ├── __init__.py
 │   ├── agreement.py
+│   ├── compare_models.py
 │   ├── config.py
 │   ├── conformal.py
 │   ├── data.py
@@ -141,6 +168,7 @@ distracted-numbers/
 └── tests/
     ├── test_agreement.py
     ├── test_baseline_outputs.py
+    ├── test_compare_models.py
     ├── test_conformal.py
     ├── test_data_and_parse.py
     ├── test_metrics.py
@@ -230,18 +258,22 @@ pip install -r requirements.txt
    ```bash
    python -m src.conformal --config config.yaml
    ```
-6. **Run verification tests:**
+6. **Run cross-model replication (`ibm-granite/granite-4.0-350m`):**
+   ```bash
+   python -m src.compare_models --config config.yaml --batch-size 10
+   ```
+7. **Run verification tests:**
    ```bash
    python -m unittest discover -s tests -v
    ```
 
 ## Limitations
 
-* **Small, clustered sample:** All 240 distracted variants are generated from **60 unique base problems** in `GSM-IC` 2-step, producing wide bootstrap confidence intervals (`[56.7%, 80.0%]` for baseline; `[42.9%, 55.8%]` item-level and `[40.4%, 57.1%]` cluster-level for distracted) and repeated pairing against the same 60 base questions.
-* **Single small model:** Results apply specifically to `Qwen/Qwen2.5-0.5B-Instruct` (`~0.49B` parameters) under greedy `float32` CPU decoding with `max_new_tokens: 256`. Larger models or alternative prompting/decoding regimes may behave differently; evaluating a second small model is left for future work.
-* **Answer parsing and token truncation:** Although `parse_failure_rate` was `0.0%` across all 540 generations, `Qwen/Qwen2.5-0.5B-Instruct` emitted the `####` delimiter on only `5.0%` (`baseline`), `1.7%` (`distracted`), and `2.9%` (`mitigated`) of responses, so most predictions were extracted via the last-number fallback rule. In addition, `33.3%` (`baseline`), `49.2%` (`distracted`), and `47.1%` (`mitigated`) of outputs reached the `256`-token generation limit, meaning some fallback extractions capture intermediate or trailing step numbers rather than a completed final answer. Manual inspection of the initial 20 outputs, 12 additional baseline outputs, and distractor-matching errors confirmed both genuine arithmetic borrowing (e.g., `22 + 500 = 522`) and occasional truncation coincidences.
+* **Small, clustered sample:** All 240 distracted variants are generated from **60 unique base problems** in `GSM-IC` 2-step, producing wide bootstrap confidence intervals (`[56.7%, 80.0%]` baseline / `[40.4%, 57.1%]` cluster distracted for `Qwen2.5-0.5B`; `[58.3%, 80.0%]` baseline / `[38.3%, 56.2%]` cluster distracted for `Granite-4.0-350M`) and repeated pairing against the same 60 base questions.
+* **Small model scale (`<=0.5B`):** Part A covers two distinct model families (`Qwen/Qwen2.5-0.5B-Instruct` dense Transformer and `ibm-granite/granite-4.0-350m` hybrid Mamba-2 / Transformer) under greedy `float32` CPU decoding with `max_new_tokens: 256`, while Parts B and C evaluate `Qwen/Qwen2.5-0.5B-Instruct` alone. Larger models or alternative prompting/decoding regimes may behave differently.
+* **Answer parsing and token truncation:** `Qwen/Qwen2.5-0.5B-Instruct` had `0.0%` parse failures across all 540 generations but emitted the `####` delimiter on only `5.0%` (`baseline`), `1.7%` (`distracted`), and `2.9%` (`mitigated`) of responses while hitting the `256`-token limit on `33.3%`, `49.2%`, and `47.1%`. By contrast, `ibm-granite/granite-4.0-350m` emitted `####` on `41.7%` (`baseline`), `25.8%` (`distracted`), and `34.2%` (`mitigated`), hit the token cap on only `3.3%`, `4.6%`, and `4.6%`, and had `0.0%` parse failures on `baseline`/`distracted` (`0.4%` or `1/240` on `mitigated`). Manual inspection of raw Qwen outputs confirmed both genuine distractor arithmetic (e.g., `22 + 500 = 522`) and occasional truncation coincidences.
 
 ## References & Assets
 
 * **Dataset:** Freda Shi, Xinyun Chen, Kanishka Misra, Nathan Scales, David Dohan, Ed Chi, Nathanael Schärli, and Denny Zhou (2023). *Large Language Models Can Be Easily Distracted by Irrelevant Context* ([`google-research-datasets/GSM-IC`](https://github.com/google-research-datasets/GSM-IC)).
-* **Model:** [`Qwen/Qwen2.5-0.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (Apache-2.0).
+* **Models:** [`Qwen/Qwen2.5-0.5B-Instruct`](https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct) (Apache-2.0) and [`ibm-granite/granite-4.0-350m`](https://huggingface.co/ibm-granite/granite-4.0-350m) (Apache-2.0).

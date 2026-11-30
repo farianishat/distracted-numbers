@@ -1,0 +1,202 @@
+{
+  "models": [
+    {
+      "label": "Qwen2.5-0.5B",
+      "model_name": "Qwen/Qwen2.5-0.5B-Instruct",
+      "conditions": {
+        "baseline": {
+          "n": 60,
+          "n_correct": 41,
+          "accuracy": 0.6833333333333333,
+          "ci_low": 0.5666666666666667,
+          "ci_high": 0.8
+        },
+        "distracted": {
+          "n": 240,
+          "n_correct": 118,
+          "accuracy": 0.49166666666666664,
+          "ci_low": 0.4041666666666667,
+          "ci_high": 0.5708333333333333,
+          "drop_vs_baseline": -0.1916666666666667,
+          "mcnemar_p_vs_baseline": 1.6104664719713915e-06,
+          "stayed_right": 97,
+          "right_to_wrong": 67,
+          "wrong_to_right": 21,
+          "stayed_wrong": 55
+        },
+        "mitigated": {
+          "n": 240,
+          "n_correct": 112,
+          "accuracy": 0.4666666666666667,
+          "ci_low": 0.375,
+          "ci_high": 0.5583333333333333,
+          "delta_vs_distracted": -0.024999999999999967,
+          "mcnemar_p_vs_distracted": 0.5186050164287255
+        }
+      },
+      "dimensions": {
+        "in_topic": 0.38333333333333336,
+        "out_topic": 0.6,
+        "in_range": 0.5,
+        "out_range": 0.48333333333333334
+      },
+      "cells": {
+        "in_topic__in_range": {
+          "accuracy": 0.38333333333333336,
+          "ci_low": 0.25,
+          "ci_high": 0.5166666666666667,
+          "n": 60
+        },
+        "out_topic__in_range": {
+          "accuracy": 0.6166666666666667,
+          "ci_low": 0.48333333333333334,
+          "ci_high": 0.75,
+          "n": 60
+        },
+        "in_topic__out_range": {
+          "accuracy": 0.38333333333333336,
+          "ci_low": 0.26666666666666666,
+          "ci_high": 0.5166666666666667,
+          "n": 60
+        },
+        "out_topic__out_range": {
+          "accuracy": 0.5833333333333334,
+          "ci_low": 0.45,
+          "ci_high": 0.7,
+          "n": 60
+        }
+      },
+      "errors": {
+        "distracted_wrong": {
+          "n_wrong": 122,
+          "n_too_high": 49,
+          "n_too_low": 73,
+          "n_unparsed": 0,
+          "n_uses_distractor": 24,
+          "n_exact_distractor": 17,
+          "share_too_high": 0.4016393442622951,
+          "share_too_low": 0.5983606557377049,
+          "share_unparsed": 0.0,
+          "share_uses_distractor": 0.19672131147540983,
+          "share_exact_distractor": 0.13934426229508196
+        },
+        "distracted_new_errors": {
+          "n_wrong": 67,
+          "n_too_high": 27,
+          "n_too_low": 40,
+          "n_unparsed": 0,
+          "n_uses_distractor": 12,
+          "n_exact_distractor": 8,
+          "share_too_high": 0.40298507462686567,
+          "share_too_low": 0.5970149253731343,
+          "share_unparsed": 0.0,
+          "share_uses_distractor": 0.1791044776119403,
+          "share_exact_distractor": 0.11940298507462686
+        }
+      }
+    },
+    {
+      "label": "Granite-4.0-350M",
+      "model_name": "ibm-granite/granite-4.0-350m",
+      "conditions": {
+        "baseline": {
+          "n": 60,
+          "n_correct": 42,
+          "accuracy": 0.7,
+          "ci_low": 0.5833333333333334,
+          "ci_high": 0.8
+        },
+        "distracted": {
+          "n": 240,
+          "n_correct": 114,
+          "accuracy": 0.475,
+          "ci_low": 0.38333333333333336,
+          "ci_high": 0.5625,
+          "drop_vs_baseline": -0.22499999999999998,
+          "mcnemar_p_vs_baseline": 7.347870976139131e-09,
+          "stayed_right": 99,
+          "right_to_wrong": 69,
+          "wrong_to_right": 15,
+          "stayed_wrong": 57
+        },
+        "mitigated": {
+          "n": 240,
+          "n_correct": 129,
+          "accuracy": 0.5375,
+          "ci_low": 0.44166666666666665,
+          "ci_high": 0.6291666666666667,
+          "delta_vs_distracted": 0.0625,
+          "mcnemar_p_vs_distracted": 0.059058229090536506
+        }
+      },
+      "dimensions": {
+        "in_topic": 0.425,
+        "out_topic": 0.525,
+        "in_range": 0.5,
+        "out_range": 0.45
+      },
+      "cells": {
+        "in_topic__in_range": {
+          "accuracy": 0.4166666666666667,
+          "ci_low": 0.2833333333333333,
+          "ci_high": 0.55,
+          "n": 60
+        },
+        "out_topic__in_range": {
+          "accuracy": 0.5833333333333334,
+          "ci_low": 0.45,
+          "ci_high": 0.7,
+          "n": 60
+        },
+        "in_topic__out_range": {
+          "accuracy": 0.43333333333333335,
+          "ci_low": 0.3,
+          "ci_high": 0.55,
+          "n": 60
+        },
+        "out_topic__out_range": {
+          "accuracy": 0.4666666666666667,
+          "ci_low": 0.3333333333333333,
+          "ci_high": 0.5833333333333334,
+          "n": 60
+        }
+      },
+      "errors": {
+        "distracted_wrong": {
+          "n_wrong": 126,
+          "n_too_high": 69,
+          "n_too_low": 57,
+          "n_unparsed": 0,
+          "n_uses_distractor": 9,
+          "n_exact_distractor": 5,
+          "share_too_high": 0.5476190476190477,
+          "share_too_low": 0.4523809523809524,
+          "share_unparsed": 0.0,
+          "share_uses_distractor": 0.07142857142857142,
+          "share_exact_distractor": 0.03968253968253968
+        },
+        "distracted_new_errors": {
+          "n_wrong": 69,
+          "n_too_high": 38,
+          "n_too_low": 31,
+          "n_unparsed": 0,
+          "n_uses_distractor": 8,
+          "n_exact_distractor": 4,
+          "share_too_high": 0.5507246376811594,
+          "share_too_low": 0.4492753623188406,
+          "share_unparsed": 0.0,
+          "share_uses_distractor": 0.11594202898550725,
+          "share_exact_distractor": 0.057971014492753624
+        }
+      }
+    }
+  ],
+  "concordance_distracted": {
+    "n_shared": 240,
+    "both_correct": 75,
+    "primary_only_correct": 43,
+    "secondary_only_correct": 39,
+    "both_wrong": 83,
+    "agreement_rate": 0.6583333333333333
+  }
+}
