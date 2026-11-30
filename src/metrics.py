@@ -588,6 +588,7 @@ def evaluate_all(config: dict[str, Any]) -> dict[str, Any]:
 
 
 def main() -> None:
+    """CLI entry point to compute Part A evaluation metrics, breakdowns, and error logs."""
     parser = argparse.ArgumentParser(description="Compute Phase 2/3 evaluation metrics.")
     parser.add_argument("--config", default="config.yaml", help="Path to config YAML.")
     args = parser.parse_args()

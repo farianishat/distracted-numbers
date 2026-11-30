@@ -175,6 +175,7 @@ def prepare_dataset(config: dict[str, Any]) -> pd.DataFrame:
 
 
 def main() -> None:
+    """CLI entry point to download GSM-IC and write the stratified sample CSV."""
     parser = argparse.ArgumentParser(description="Prepare stratified GSM-IC sample.")
     parser.add_argument("--config", default="config.yaml", help="Path to YAML config file.")
     args = parser.parse_args()

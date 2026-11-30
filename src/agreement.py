@@ -632,6 +632,7 @@ def run_part_b(config: dict[str, Any], batch_size_override: int | None = None) -
 
 
 def main() -> None:
+    """CLI entry point to prepare rewordings or run the Part B agreement pipeline."""
     parser = argparse.ArgumentParser(description="Run Part B agreement and confidence pipeline.")
     parser.add_argument("--config", default="config.yaml", help="Path to YAML config.")
     parser.add_argument(

@@ -739,6 +739,7 @@ def generate_all_figures(config: dict[str, Any]) -> list[Path]:
 
 
 def main() -> None:
+    """CLI entry point to render all Part A 300-dpi analysis figures."""
     parser = argparse.ArgumentParser(description="Generate all 300-dpi experiment figures.")
     parser.add_argument("--config", default="config.yaml", help="Path to config YAML.")
     args = parser.parse_args()

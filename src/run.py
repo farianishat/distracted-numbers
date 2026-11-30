@@ -173,6 +173,7 @@ def run_condition(
 
 
 def main() -> None:
+    """CLI entry point to run cached LLM inference across experimental conditions."""
     parser = argparse.ArgumentParser(description="Run cached LLM experiments.")
     parser.add_argument("--config", default="config.yaml", help="Path to config YAML.")
     parser.add_argument(

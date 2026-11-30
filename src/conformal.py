@@ -395,6 +395,7 @@ def run_part_c(config: dict[str, Any]) -> pd.DataFrame:
 
 
 def main() -> None:
+    """CLI entry point to run the Part C split conformal flagger and corruption attacks."""
     parser = argparse.ArgumentParser(description="Run Part C split conformal evaluation and attack.")
     parser.add_argument("--config", default="config.yaml", help="Path to config YAML.")
     args = parser.parse_args()
