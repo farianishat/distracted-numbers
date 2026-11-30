@@ -13,6 +13,7 @@ Repository: [`farianishat/distracted-numbers`](https://github.com/farianishat/di
   * Across the **67 new errors** (`right_to_wrong`), **40.3%** (`27`) were too high, **59.7%** (`40`) were too low, and **17.9%** (`12/67`) matched a value built from the distractor number (**11.9%** / `8` matched the distractor number directly; **6.0%** / `4` equaled `true + distractor`).
   * Across all **122 distracted wrong answers**, **40.2%** (`49`) were too high, **59.8%** (`73`) were too low, and **19.7%** (`24/122`) used the distractor number (`17` exact distractor, `6` `true + distractor`, `1` `true - distractor`). By comparison, the `19` baseline errors were **47.4%** (`9`) too high and **52.6%** (`10`) too low.
 * **Prompt mitigation did not recover accuracy:** Appending `"Ignore any information that is not needed to answer."` yielded **46.7%** (`112/240`, 95% CI `[40.8%, 52.5%]`), a small **2.5 percentage-point** decrease relative to the unmitigated distracted condition (McNemar $p = 0.5186$).
+* **Part B — Rewording agreement outperforms token confidence:** Across 2 number-verified rewordings per question (`300` questions total), **3-wording majority vote** improved accuracy from **53.0%** to **57.7%** (`+4.7` pp, McNemar $p = 0.0043$), lifting distracted accuracy from **49.2%** to **54.2%** (`+5.0` pp, $p = 0.0075$). For predicting wrong single answers, **cross-rewording agreement achieved AUROC `0.841`** (`0.883` original, `0.825` distracted), whereas **final-answer token probability confidence achieved AUROC `0.554`** (`0.605` original, `0.543` distracted). When all 3 wordings agreed (`3/3`), `68/69` (`98.6%`) single answers were correct; when all 3 differed (`1/3`), `92/110` (`83.6%`) were wrong.
 
 ## Visual Summary
 
@@ -51,6 +52,18 @@ Additional diagnostic figures (`06_predicted_vs_true.png`, `07_answer_length.png
 | `out_range` | `in_topic` | 60 | 23 | 38.3% | -30.0 pp | `0.0019` | `17 / 24 / 6 / 13` |
 | `out_range` | `out_topic` | 60 | 35 | 58.3% | -10.0 pp | `0.2632` | `28 / 13 / 7 / 12` |
 
+### Part B: Agreement & Confidence Reliability (`results/b_metrics.json`)
+
+| Split | `n` | Single Acc | Majority Vote Acc | Gain | McNemar $p$ | AUROC (Confidence) | AUROC (Agreement) |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `overall` | 300 | 53.0% | 57.7% | +4.7 pp | `0.0043` | `0.554` `[0.485, 0.624]` | `0.841` `[0.798, 0.878]` |
+| `original` | 60 | 68.3% | 71.7% | +3.3 pp | `0.6250` | `0.605` `[0.412, 0.787]` | `0.883` `[0.772, 0.962]` |
+| `distracted` | 240 | 49.2% | 54.2% | +5.0 pp | `0.0075` | `0.543` `[0.471, 0.617]` | `0.825` `[0.779, 0.867]` |
+
+| ROC Curves | Single vs. Majority Vote | Agreement Histogram |
+| :---: | :---: | :---: |
+| ![ROC Curves](figures/09_b_roc_curves.png) | ![Single vs Majority](figures/10_b_accuracy_single_vs_majority.png) | ![Agreement Histogram](figures/11_b_agreement_histogram.png) |
+
 ## Project Structure
 
 ```text
@@ -58,6 +71,7 @@ distracted-numbers/
 ├── config.yaml
 ├── requirements.txt
 ├── data/
+│   ├── rewordings.csv
 │   └── sample.csv
 ├── figures/
 │   ├── 01_accuracy_original_vs_distracted.png
@@ -67,19 +81,28 @@ distracted-numbers/
 │   ├── 05_mitigation_test.png
 │   ├── 06_predicted_vs_true.png
 │   ├── 07_answer_length.png
-│   └── 08_example_card.png
+│   ├── 08_example_card.png
+│   ├── 09_b_roc_curves.png
+│   ├── 10_b_accuracy_single_vs_majority.png
+│   └── 11_b_agreement_histogram.png
 ├── notebooks/
 │   └── analysis.ipynb
 ├── results/
+│   ├── b_confidence_cache.jsonl
+│   ├── b_metrics.json
+│   ├── b_per_question.csv
 │   ├── by_type.csv
 │   ├── cache.jsonl
 │   ├── errors.csv
 │   ├── metrics.json
 │   ├── raw_baseline.jsonl
 │   ├── raw_distracted.jsonl
-│   └── raw_mitigated.jsonl
+│   ├── raw_mitigated.jsonl
+│   ├── raw_rewording_1.jsonl
+│   └── raw_rewording_2.jsonl
 ├── src/
 │   ├── __init__.py
+│   ├── agreement.py
 │   ├── config.py
 │   ├── data.py
 │   ├── metrics.py
@@ -88,10 +111,13 @@ distracted-numbers/
 │   ├── plots.py
 │   └── run.py
 └── tests/
+    ├── test_agreement.py
     ├── test_baseline_outputs.py
     ├── test_data_and_parse.py
     ├── test_metrics.py
+    ├── test_part_b_outputs.py
     ├── test_phase2_outputs.py
+    ├── test_phase3_outputs.py
     ├── test_plots.py
     └── test_run_cache.py
 ```
@@ -162,12 +188,16 @@ pip install -r requirements.txt
    python -m src.run --config config.yaml --condition all
    ```
    *(All predictions are flushed per batch to `results/cache.jsonl` keyed by `(condition, question_id)`, supporting stop and resume.)*
-3. **Compute metrics and generate 300-dpi figures:**
+3. **Compute metrics and generate 300-dpi figures (Part A):**
    ```bash
    python -m src.metrics --config config.yaml
    python -m src.plots --config config.yaml
    ```
-4. **Run verification tests:**
+4. **Run Part B (rewording agreement & confidence scoring):**
+   ```bash
+   python -m src.agreement --config config.yaml --batch-size 10
+   ```
+5. **Run verification tests:**
    ```bash
    python -m unittest discover -s tests -v
    ```

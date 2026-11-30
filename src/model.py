@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import math
 import time
 from typing import Any
 
 import torch
 from transformers import AutoModelForCausalLM, AutoTokenizer
+
+from src.parse import parse_answer_with_span
 
 DTYPE_MAP = {
     "float32": torch.float32,
@@ -184,4 +187,103 @@ class LocalLLMRunner:
                     "latency_sec": per_item_latency,
                 }
             )
+        return results
+
+    def score_answer_logprobs_batch(
+        self,
+        items: list[tuple[str, str, str | None]],
+        instruction: str,
+        system_message: str,
+    ) -> list[dict[str, Any]]:
+        """Score mean token log-probability and confidence=exp(mean_logprob) over final answer tokens."""
+        if not items:
+            return []
+
+        encoded_items: list[dict[str, Any]] = []
+        valid_indices: list[int] = []
+
+        for idx, (question, raw_output, extra_instruction) in enumerate(items):
+            parsed = parse_answer_with_span(raw_output)
+            if parsed["parse_failed"] or parsed["start_char"] is None or not raw_output:
+                encoded_items.append(
+                    {
+                        "ids": None,
+                        "answer_positions": [],
+                        "parsed": parsed,
+                    }
+                )
+                continue
+
+            prompt_text = self._format_prompt(
+                question=question,
+                instruction=instruction,
+                system_message=system_message,
+                extra_instruction=extra_instruction,
+            )
+            full_text = prompt_text + raw_output
+            enc = self.tokenizer(
+                full_text,
+                return_offsets_mapping=True,
+                add_special_tokens=False,
+            )
+            ans_start = len(prompt_text) + int(parsed["start_char"])
+            ans_end = len(prompt_text) + int(parsed["end_char"])
+            ans_positions = [
+                t_idx
+                for t_idx, (ts, te) in enumerate(enc["offset_mapping"])
+                if t_idx > 0 and te > ans_start and ts < ans_end
+            ]
+            encoded_items.append(
+                {
+                    "ids": enc["input_ids"],
+                    "answer_positions": ans_positions,
+                    "parsed": parsed,
+                }
+            )
+            if ans_positions:
+                valid_indices.append(idx)
+
+        results: list[dict[str, Any]] = [
+            {
+                "mean_answer_logprob": None,
+                "confidence": 0.0,
+                "n_answer_tokens": 0,
+            }
+            for _ in items
+        ]
+        if not valid_indices:
+            return results
+
+        pad_id = int(self.tokenizer.pad_token_id)
+        max_len = max(len(encoded_items[i]["ids"]) for i in valid_indices)
+        batch_ids = torch.full((len(valid_indices), max_len), pad_id, dtype=torch.long)
+        batch_mask = torch.zeros((len(valid_indices), max_len), dtype=torch.long)
+
+        for b_idx, item_idx in enumerate(valid_indices):
+            ids = encoded_items[item_idx]["ids"]
+            batch_ids[b_idx, : len(ids)] = torch.tensor(ids, dtype=torch.long)
+            batch_mask[b_idx, : len(ids)] = 1
+
+        batch_ids = batch_ids.to(self.device)
+        batch_mask = batch_mask.to(self.device)
+
+        with torch.inference_mode():
+            outputs = self.model(input_ids=batch_ids, attention_mask=batch_mask)
+            logits = outputs.logits
+
+        for b_idx, item_idx in enumerate(valid_indices):
+            ids = encoded_items[item_idx]["ids"]
+            ans_positions = encoded_items[item_idx]["answer_positions"]
+            pred_positions = torch.tensor([p - 1 for p in ans_positions], dtype=torch.long, device=self.device)
+            target_ids = torch.tensor([ids[p] for p in ans_positions], dtype=torch.long, device=self.device)
+            sel_logits = logits[b_idx, pred_positions, :]
+            sel_log_probs = torch.log_softmax(sel_logits, dim=-1)
+            tok_lps = sel_log_probs.gather(1, target_ids.unsqueeze(1)).squeeze(1)
+            mean_lp = float(tok_lps.mean().item())
+            results[item_idx] = {
+                "mean_answer_logprob": mean_lp,
+                "confidence": float(math.exp(mean_lp)),
+                "n_answer_tokens": len(ans_positions),
+            }
+
         return results

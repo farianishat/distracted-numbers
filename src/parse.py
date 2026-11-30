@@ -32,36 +32,44 @@ def extract_numbers(text: str) -> list[str]:
     return NUMBER_PATTERN.findall(text)
 
 
-def parse_answer(text: str) -> dict[str, Any]:
-    """Parse the final numeric answer after '####', falling back to the last number in text."""
+def parse_answer_with_span(text: str) -> dict[str, Any]:
+    """Parse final numeric answer and return character span [start_char, end_char) in text."""
     has_hash_marker = "####" in text
     if has_hash_marker:
-        segments = text.split("####")
-        for segment in reversed(segments[1:]):
-            matches = extract_numbers(segment)
-            if matches:
-                raw_token = matches[-1]
-                value = normalize_number_str(raw_token)
+        marker_matches = list(re.finditer(r"####", text))
+        for idx in range(len(marker_matches) - 1, -1, -1):
+            seg_start = marker_matches[idx].end()
+            seg_end = (
+                marker_matches[idx + 1].start() if idx + 1 < len(marker_matches) else len(text)
+            )
+            seg_matches = list(NUMBER_PATTERN.finditer(text, seg_start, seg_end))
+            if seg_matches:
+                m = seg_matches[-1]
+                value = normalize_number_str(m.group(0))
                 if value is not None:
                     return {
-                        "predicted_raw": raw_token,
+                        "predicted_raw": m.group(0),
                         "predicted_value": value,
                         "parse_source": "hash_marker",
                         "has_hash_marker": True,
                         "parse_failed": False,
+                        "start_char": m.start(),
+                        "end_char": m.end(),
                     }
 
-    fallback_matches = extract_numbers(text)
+    fallback_matches = list(NUMBER_PATTERN.finditer(text)) if text else []
     if fallback_matches:
-        raw_token = fallback_matches[-1]
-        value = normalize_number_str(raw_token)
+        m = fallback_matches[-1]
+        value = normalize_number_str(m.group(0))
         if value is not None:
             return {
-                "predicted_raw": raw_token,
+                "predicted_raw": m.group(0),
                 "predicted_value": value,
                 "parse_source": "fallback_last_number",
                 "has_hash_marker": has_hash_marker,
                 "parse_failed": False,
+                "start_char": m.start(),
+                "end_char": m.end(),
             }
 
     return {
@@ -70,6 +78,20 @@ def parse_answer(text: str) -> dict[str, Any]:
         "parse_source": "unparsed",
         "has_hash_marker": has_hash_marker,
         "parse_failed": True,
+        "start_char": None,
+        "end_char": None,
+    }
+
+
+def parse_answer(text: str) -> dict[str, Any]:
+    """Parse the final numeric answer after '####', falling back to the last number in text."""
+    res = parse_answer_with_span(text)
+    return {
+        "predicted_raw": res["predicted_raw"],
+        "predicted_value": res["predicted_value"],
+        "parse_source": res["parse_source"],
+        "has_hash_marker": res["has_hash_marker"],
+        "parse_failed": res["parse_failed"],
     }
 
 
